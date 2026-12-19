@@ -14,7 +14,7 @@ jobs:
           node-version: 22
       - name: Závislosti a webové súbory
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npx cap sync ios
       - name: Zostavenie bez podpisu
         run: |
@@ -33,4 +33,3 @@ jobs:
         with:
           name: Kartoskop-ipa
           path: Kartoskop.ipa
-
