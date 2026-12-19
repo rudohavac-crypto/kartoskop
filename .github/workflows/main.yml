@@ -1,0 +1,46 @@
+name: Zostaviť iOS appku (Kartoskop.ipa)
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nájdi priečinok projektu
+        run: |
+          F=$(find . -name capacitor.config.json -not -path '*/node_modules/*' | head -1)
+          if [ -z "$F" ]; then echo "CHYBA: v repozitári chýba capacitor.config.json (projekt sa nenahral)"; ls -R . | head -50; exit 1; fi
+          D=$(dirname "$F")
+          echo "Projekt je v: $D"
+          for X in package.json www ios/App/App.xcodeproj; do [ -e "$D/$X" ] || { echo "CHYBA: chýba $D/$X"; exit 1; }; done
+          echo "PROJ=$D" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Závislosti a webové súbory
+        working-directory: ${{ env.PROJ }}
+        run: |
+          npm install --no-audit --no-fund
+          npx cap sync ios
+      - name: Zostavenie bez podpisu
+        working-directory: ${{ env.PROJ }}
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -list
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Balík .ipa
+        working-directory: ${{ env.PROJ }}
+        run: |
+          rm -rf Payload Kartoskop.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/Kartoskop.app
+          zip -qry Kartoskop.ipa Payload
+          ls -la Kartoskop.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kartoskop-ipa
+          path: ${{ env.PROJ }}/Kartoskop.ipa
