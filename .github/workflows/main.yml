@@ -11,11 +11,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Nájdi priečinok projektu
         run: |
-          F=$(find . -name capacitor.config.json -not -path '*/node_modules/*' | head -1)
-          if [ -z "$F" ]; then echo "CHYBA: v repozitári chýba capacitor.config.json (projekt sa nenahral)"; ls -R . | head -50; exit 1; fi
+          F=$(find . -name package.json -not -path '*/node_modules/*' -not -path '*/ios/*' | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          if [ -z "$F" ]; then echo "CHYBA: v repozitári chýba package.json (projekt sa nenahral)"; ls -R . | head -50; exit 1; fi
           D=$(dirname "$F")
           echo "Projekt je v: $D"
-          for X in package.json www ios/App/App.xcodeproj; do [ -e "$D/$X" ] || { echo "CHYBA: chýba $D/$X"; exit 1; }; done
+          for X in package.json capacitor.config.json www ios/App/App.xcodeproj; do [ -e "$D/$X" ] || { echo "CHYBA: chýba $D/$X"; exit 1; }; done
           echo "PROJ=$D" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
